@@ -47,6 +47,8 @@ services:
       TRAEFIK_PROVIDERS_DOCKER: true
       TRAEFIK_PROVIDERS_DOCKER_ENDPOINT: "tcp://docker-proxy:2375"
       TRAEFIK_PROVIDERS_DOCKER_EXPOSEDBYDEFAULT: false
+      TRAEFIK_PROVIDERS_FILE_DIRECTORY: /etc/traefik/dynamic
+      TRAEFIK_PROVIDERS_FILE_WATCH: true
 
       TRAEFIK_CERTIFICATESRESOLVERS_CLOUDFLARE: true
       TRAEFIK_CERTIFICATESRESOLVERS_CLOUDFLARE_ACME_CASERVER: "https://acme-v02.api.letsencrypt.org/directory"
@@ -62,7 +64,16 @@ services:
       - "443:443"
     volumes:
       - traefik-certs:/var/traefik/certs/:rw
-    networks: [frontend, discovery]
+      - type: bind
+        source: /etc/traefik/dynamic
+        target: /etc/traefik/dynamic
+        read_only: true
+        bind:
+          create_host_path: false
+    networks:
+      frontend:
+        ipv4_address: ${TRAEFIK_FRONTEND_IP:?Set a reserved frontend network IP}
+      discovery: {}
     restart: unless-stopped
 networks:
   discovery:
